@@ -1,0 +1,39 @@
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/node:18.17
+    steps:
+      - checkout
+      - run: npm install
+      - run: npm test
+
+  deploy:
+    docker:
+      - image: cimg/node:18.17
+    steps:
+      - checkout
+      - run:
+          name: Deploy to production
+          command: echo "Deploying web-api to production..."
+
+  approval-required-deploy:
+    docker:
+      - image: cimg/node:18.17
+    steps:
+      - run: echo "This deployment requires manual approval"
+
+workflows:
+  test-and-deploy:
+    jobs:
+      - test
+      - hold-for-approval:
+          type: approval
+          requires: [test]
+          filters:
+            branches:
+              only: main
+      - approval-required-deploy:
+          context: production-deploy
+          requires: [hold-for-approval]
